@@ -37,9 +37,12 @@ public class ArticleController {
             @RequestParam(required = false) String tagIds,
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int pageSize
+            @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int pageSize,
+            HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response
     ) {
-        return ResponseEntity.ok(articleService.searchArticles(keyword, categoryId, parseIds(tagIds), status, page, pageSize));
+        response.setHeader("Cache-Control", "private, no-store");
+        boolean owner = isAuthorized(request.getHeader("Authorization"), request);
+        return ResponseEntity.ok(articleService.searchArticles(keyword, categoryId, parseIds(tagIds), owner ? status : "PUBLISHED", page, pageSize));
     }
 
     @GetMapping("/filters")
@@ -58,12 +61,24 @@ public class ArticleController {
     }
 
     @GetMapping("/{slug}")
-    public ResponseEntity<ArticleResponse> getArticle(@PathVariable String slug) {
+    public ResponseEntity<ArticleResponse> getArticle(@PathVariable String slug, HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) {
+        response.setHeader("Cache-Control", "private, no-store");
         try {
-            return ResponseEntity.ok(articleService.getBySlug(slug));
+            return ResponseEntity.ok(articleService.getBySlug(slug, isAuthorized(request.getHeader("Authorization"), request)));
         } catch (NoSuchElementException ex) {
             return ResponseEntity.notFound().build();
         }
+    }
+
+    public record VisibilityRequest(Boolean visible) {}
+
+    @PatchMapping("/{id}/visibility")
+    public ResponseEntity<?> visibility(@PathVariable Long id, @RequestBody VisibilityRequest body, HttpServletRequest request) {
+        if (!isAuthorized(request.getHeader("Authorization"), request)) return ResponseEntity.status(401).body(Collections.singletonMap("message", "请先登录后再管理文章"));
+        if (!"1".equals(request.getHeader("X-Blog-Request")) || "cross-site".equals(request.getHeader("Sec-Fetch-Site"))) return ResponseEntity.status(403).build();
+        if (body.visible() == null) return ResponseEntity.badRequest().body(Collections.singletonMap("message", "请指定公开状态"));
+        try { return ResponseEntity.ok().header("Cache-Control", "no-store").body(articleService.setVisibility(id, body.visible())); }
+        catch (NoSuchElementException error) { return ResponseEntity.notFound().build(); }
     }
 
     @PostMapping

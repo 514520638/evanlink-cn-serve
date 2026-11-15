@@ -59,7 +59,7 @@ public class ArticleService {
             ArticleStatus articleStatus = parseStatus(status);
             if (articleStatus != null) {
                 predicates.add(cb.equal(root.get("status"), articleStatus));
-            } else {
+            } else if (!"ALL".equalsIgnoreCase(status)) {
                 predicates.add(cb.equal(root.get("status"), ArticleStatus.PUBLISHED));
             }
 
@@ -90,10 +90,22 @@ public class ArticleService {
         };
     }
 
-    public ArticleResponse getBySlug(String slug) {
+    public ArticleResponse getBySlug(String slug) { return getBySlug(slug, false); }
+
+    public ArticleResponse getBySlug(String slug, boolean owner) {
         Article article = articleRepository.findBySlugAndDeletedFalse(slug)
             .orElseThrow(() -> new NoSuchElementException("Article not found"));
+        if (!owner && article.getStatus() != ArticleStatus.PUBLISHED) throw new NoSuchElementException("Article not found");
         return ArticleResponse.from(article, true);
+    }
+
+    @Transactional
+    public ArticleResponse setVisibility(Long id, boolean visible) {
+        Article article = articleRepository.findById(id).filter(item -> !Boolean.TRUE.equals(item.getDeleted()))
+            .orElseThrow(() -> new NoSuchElementException("Article not found"));
+        article.setStatus(visible ? ArticleStatus.PUBLISHED : ArticleStatus.ARCHIVED);
+        if (visible && article.getPublishedAt() == null) article.setPublishedAt(LocalDateTime.now());
+        return ArticleResponse.from(articleRepository.save(article), true);
     }
 
     @Transactional

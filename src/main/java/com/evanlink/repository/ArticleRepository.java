@@ -19,6 +19,6 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     long countByStatusAndDeletedFalse(ArticleStatus status);
 
     @Modifying
-    @Query("update Article a set a.views = a.views + 1 where a.slug = :slug and a.deleted = false")
+    @Query("update Article a set a.views = a.views + 1 where a.slug = :slug and a.deleted = false and a.status = com.evanlink.model.ArticleStatus.PUBLISHED")
     int incrementViews(@Param("slug") String slug);
 }
