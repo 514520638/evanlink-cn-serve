@@ -18,6 +18,8 @@ public class ResumeRecordService {
 
     @Transactional
     public ResumeRecord save(ResumeRecord record) {
+        // 历史兼容保护：即使有其他调用方，也禁止写入口令。
+        record.setPassword(null);
         // 保存新记录
         ResumeRecord saved = resumeRecordRepository.save(record);
         

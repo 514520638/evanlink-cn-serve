@@ -42,7 +42,7 @@ public class ResumeShareTokenService {
     }
 
     private String parseValidPayload(String token) {
-        if (adminPassword == null || adminPassword.isBlank() || token == null || token.isBlank()) {
+        if (adminPassword == null || adminPassword.isBlank() || token == null || token.isBlank() || token.length()>2048) {
             return null;
         }
 
@@ -52,7 +52,7 @@ public class ResumeShareTokenService {
         }
 
         String payload = decode(parts[0]);
-        if (payload == null || !sign(payload).equals(parts[1])) {
+        if (payload == null || !java.security.MessageDigest.isEqual(sign(payload).getBytes(StandardCharsets.UTF_8), parts[1].getBytes(StandardCharsets.UTF_8))) {
             return null;
         }
 

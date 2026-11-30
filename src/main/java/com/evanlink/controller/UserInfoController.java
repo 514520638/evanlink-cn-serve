@@ -22,15 +22,15 @@ public class UserInfoController {
     public ResponseEntity<UserInfoResponse> getUserInfo(HttpServletRequest request) {
         // 获取客户端IP地址
         String ip = getClientIp(request);
-        
+
         // 检查是否为新访客，如果是新访客则visitorNumber+1
         if (userInfoService.isNewVisitor(ip)) {
             userInfoService.incrementVisitorNumber();
         }
-        
+
         // 记录IP到历史列表（移除旧的，添加新的，保持队列先进先出）
         userInfoService.recordClientIp(ip);
-        
+
         Optional<UserInfo> userInfo = userInfoService.getUserInfo();
         return userInfo.map(UserInfoResponse::from)
                         .map(ResponseEntity::ok)
@@ -93,12 +93,14 @@ public class UserInfoController {
             response.setBio(userInfo.getBio());
             response.setBioEn(userInfo.getBioEn());
             response.setAvatar(userInfo.getAvatar());
+            // 微信、电话是作者主动公开的联系入口，保持原有业务。
             response.setWechat(userInfo.getWechat());
             response.setPhoneNumber(userInfo.getPhoneNumber());
+
             response.setEmail(userInfo.getEmail());
             response.setGithub(userInfo.getGithub());
             response.setGitee(userInfo.getGitee());
-            response.setResumeUrl(userInfo.getResumeUrl());
+            // 简历仅通过受保护的文件接口读取。
             response.setVisitorNumber(userInfo.getVisitorNumber());
             response.setCreatedAt(userInfo.getCreatedAt());
             response.setUpdatedAt(userInfo.getUpdatedAt());

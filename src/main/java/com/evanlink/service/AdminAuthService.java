@@ -64,7 +64,7 @@ public class AdminAuthService {
     }
 
     public boolean isValidToken(String token) {
-        if (!isConfigured() || token == null || token.isBlank()) {
+        if (!isConfigured() || token == null || token.isBlank() || token.length()>2048) {
             return false;
         }
 

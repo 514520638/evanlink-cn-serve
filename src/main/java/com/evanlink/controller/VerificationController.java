@@ -39,11 +39,13 @@ public class VerificationController {
         String nameApply = request.get("name_apply");
         String password = request.get("password");
         
-        // 将请求数据存入数据库（无论成功失败都记录）
+        if(phoneNumber==null || phoneNumber.length()>32 || nameApply==null || nameApply.isBlank() || nameApply.length()>100 || password==null || password.length()>256)
+            return ResponseEntity.badRequest().header("Cache-Control","no-store").body(Map.of("success",false,"message","请填写有效的姓名、手机号和准许码"));
+        // 保留原有申请记录流程，不保存口令。
         ResumeRecord record = new ResumeRecord();
         record.setPhoneNumber(phoneNumber);
         record.setNameApply(nameApply);
-        record.setPassword(password);
+        // 只记录申请信息，绝不保存用户输入的准许码。
         record.setIpAddress(getClientIp(httpRequest));
         record.setTimeApply(LocalDateTime.now());
         resumeRecordService.save(record);

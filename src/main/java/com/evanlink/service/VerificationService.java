@@ -7,7 +7,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class VerificationService {
 
-    private static final String CORRECT_PASSWORD = "root";
+    @org.springframework.beans.factory.annotation.Value("${RESUME_ACCESS_CODE:}")
+    private String accessCode;
 
     @Autowired
     private UserInfoRepository userInfoRepository;
@@ -28,7 +29,10 @@ public class VerificationService {
      * 验证密码
      */
     public boolean isValidPassword(String password) {
-        return password != null && password.equals(CORRECT_PASSWORD);
+        if(accessCode==null || accessCode.isBlank())throw new org.springframework.web.server.ResponseStatusException(
+            org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,"简历准许码尚未配置，请联系作者或使用分享链接");
+        return password != null && password.length()<=256 && java.security.MessageDigest.isEqual(
+            password.getBytes(java.nio.charset.StandardCharsets.UTF_8),accessCode.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     /**
@@ -37,6 +41,7 @@ public class VerificationService {
     public String getResumeUrl() {
         return userInfoRepository.findFirstByOrderByIdAsc()
             .map(userInfo -> userInfo.getResumeUrl())
-            .orElse(null);
+            .filter(url -> { try { var uri=java.net.URI.create(url);return ("https".equalsIgnoreCase(uri.getScheme())||"http".equalsIgnoreCase(uri.getScheme()))&&uri.getHost()!=null&&uri.getUserInfo()==null; } catch(IllegalArgumentException ex) {return false;} })
+            .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,"请先在管理后台配置有效的简历链接"));
     }
 }

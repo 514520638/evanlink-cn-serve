@@ -17,6 +17,7 @@ public class ResumeRecord {
     @Column(name = "name_apply")
     private String nameApply;
     
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String password;
     
     @Column(name = "ip_address")

@@ -115,6 +115,10 @@ public class ArticleService {
         applyRequest(article, request);
         String slug = StringUtils.hasText(request.getSlug()) ? normalizeSlug(request.getSlug()) : generateSlug(request.getTitle());
         if (articleRepository.existsBySlugAndDeletedFalse(slug)) {
+            // Agent 保存的稳定发布标识不得被改成带序号的新文章。
+            if (slug.matches("evan-note-[0-9a-f]{24}")) {
+                throw new IllegalArgumentException("Agent publication already exists");
+            }
             slug = uniqueSlug(slug, null);
         }
         article.setSlug(slug);
