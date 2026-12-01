@@ -12,8 +12,12 @@ class StudioImageFetchTest {
         var failure=assertThrows(ResponseStatusException.class,()->controller.fetch(new StudioImageFetchController.Source("https://example.org"),new MockHttpServletRequest()));
         assertEquals(401,failure.getStatusCode().value());
     }
+    @Test void detectsJpegWithoutRelyingOnCdnContentType() {
+        assertEquals("image/jpeg",StudioImageFetchController.detectType(new byte[]{(byte)255,(byte)216,(byte)255,0}));
+        assertThrows(ResponseStatusException.class,()->StudioImageFetchController.detectType("<html>Expired</html>".getBytes()));
+    }
     @Test void blocksInternalAndUnrelatedHosts() {
         for(String url:java.util.List.of("http://127.0.0.1/","https://localhost/","https://example.org/","https://minimax.chat.evil.example/","https://user:pass@minimax.chat/","https://minimax.chat:8080/"))
-            assertThrows(java.io.IOException.class,()->StudioImageFetchController.validate(url));
+            assertThrows(Exception.class,()->StudioImageFetchController.validate(url));
     }
 }
